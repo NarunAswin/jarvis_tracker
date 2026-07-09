@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   deleteTimeEntry,
   getProjectById,
+  getTaskById,
   getTimeEntryById,
-  getProjects,
   updateTimeEntry,
 } from "@/lib/googleSheets";
 import { timeEntrySchema } from "@/lib/schemas";
@@ -43,14 +43,22 @@ export async function PUT(
     }
 
     const projectId = parsed.projectId || existing.projectId;
+    const taskId = parsed.taskId || existing.taskId;
+
     const project = await getProjectById(projectId);
     if (!project) {
       return NextResponse.json({ error: "Project not found" }, { status: 404 });
     }
 
+    const task = await getTaskById(taskId);
+    if (!task) {
+      return NextResponse.json({ error: "Task not found" }, { status: 404 });
+    }
+
     const result = await updateTimeEntry(id, {
       ...parsed,
       projectName: project.projectName,
+      taskName: task.taskName,
     });
 
     return NextResponse.json(result);

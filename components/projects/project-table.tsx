@@ -6,6 +6,7 @@ import {
   Trash2,
   Eye,
   ArrowUpDown,
+  ListTodo,
 } from "lucide-react";
 import type { Project } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
@@ -89,9 +90,9 @@ export function ProjectTable({
         <TableRow>
           <SortHeader field="projectName" label="Project" />
           <SortHeader field="clientName" label="Client" />
-          <SortHeader field="allocatedHours" label="Allocated" />
-          <SortHeader field="clockedHours" label="Clocked" />
-          <SortHeader field="balanceHours" label="Balance" />
+          <SortHeader field="estimatedHours" label="Estimated" />
+          <SortHeader field="consumedHours" label="Consumed" />
+          <SortHeader field="remainingHours" label="Remaining" />
           <TableHead>Progress</TableHead>
           <SortHeader field="status" label="Status" />
           <TableHead className="w-[80px]">Actions</TableHead>
@@ -99,8 +100,8 @@ export function ProjectTable({
       </TableHeader>
       <TableBody>
         {projects.map((project) => {
-          const pct = getPercentage(project.clockedHours, project.allocatedHours);
-          const isOver = project.balanceHours < 0;
+          const pct = getPercentage(project.consumedHours, project.estimatedHours);
+          const isOver = project.remainingHours < 0;
           return (
             <TableRow key={project.id}>
               <TableCell>
@@ -114,12 +115,12 @@ export function ProjectTable({
               <TableCell className="text-muted-foreground">
                 {project.clientName}
               </TableCell>
-              <TableCell>{formatHours(project.allocatedHours)}h</TableCell>
-              <TableCell>{formatHours(project.clockedHours)}h</TableCell>
+              <TableCell>{formatHours(project.estimatedHours)}h</TableCell>
+              <TableCell>{formatHours(project.consumedHours)}h</TableCell>
               <TableCell
                 className={isOver ? "font-medium text-destructive" : ""}
               >
-                {formatHours(project.balanceHours)}h
+                {formatHours(project.remainingHours)}h
               </TableCell>
               <TableCell>
                 <div className="flex items-center gap-2">
@@ -165,7 +166,8 @@ export function ProjectTable({
                         <AlertDialogTitle>Delete Project</AlertDialogTitle>
                         <AlertDialogDescription>
                           Are you sure you want to delete &quot;{project.projectName}
-                          &quot;? This action cannot be undone.
+                          &quot;? All tasks and time entries will be permanently
+                          deleted.
                         </AlertDialogDescription>
                       </AlertDialogHeader>
                       <AlertDialogFooter>

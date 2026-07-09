@@ -66,7 +66,7 @@ export function TimeEntryTable({
             <TableCell>{entry.employeeName}</TableCell>
             <TableCell>
               <div>
-                <p className="font-medium">{entry.taskTitle}</p>
+                <p className="font-medium">{entry.taskName}</p>
                 {entry.taskDescription && (
                   <p className="text-xs text-muted-foreground line-clamp-1">
                     {entry.taskDescription}
@@ -96,7 +96,7 @@ export function TimeEntryTable({
                     <AlertDialogHeader>
                       <AlertDialogTitle>Delete Time Entry</AlertDialogTitle>
                       <AlertDialogDescription>
-                        Delete the entry for &quot;{entry.taskTitle}&quot; on{" "}
+                        Delete the entry for &quot;{entry.taskName}&quot; on{" "}
                         {formatDate(entry.date)}?
                       </AlertDialogDescription>
                     </AlertDialogHeader>

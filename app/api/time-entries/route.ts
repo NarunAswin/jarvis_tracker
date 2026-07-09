@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   createTimeEntry,
   getProjects,
+  getTaskById,
   getTimeEntries,
 } from "@/lib/googleSheets";
 import { timeEntrySchema } from "@/lib/schemas";
@@ -10,18 +11,19 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const projectId = searchParams.get("projectId") || undefined;
+    const taskId = searchParams.get("taskId") || undefined;
     const employeeName = searchParams.get("employee") || undefined;
     const month = searchParams.get("month") || undefined;
     const search = searchParams.get("search")?.toLowerCase();
 
-    let entries = await getTimeEntries({ projectId, employeeName, month });
+    let entries = await getTimeEntries({ projectId, taskId, employeeName, month });
 
     if (search) {
       entries = entries.filter(
         (e) =>
           e.projectName.toLowerCase().includes(search) ||
+          e.taskName.toLowerCase().includes(search) ||
           e.employeeName.toLowerCase().includes(search) ||
-          e.taskTitle.toLowerCase().includes(search) ||
           e.taskDescription.toLowerCase().includes(search)
       );
     }
@@ -46,12 +48,18 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Project not found" }, { status: 404 });
     }
 
+    const task = await getTaskById(parsed.taskId);
+    if (!task) {
+      return NextResponse.json({ error: "Task not found" }, { status: 404 });
+    }
+
     const result = await createTimeEntry({
       projectId: parsed.projectId,
+      taskId: parsed.taskId,
       projectName: project.projectName,
+      taskName: task.taskName,
       employeeName: parsed.employeeName,
       date: parsed.date,
-      taskTitle: parsed.taskTitle,
       taskDescription: parsed.taskDescription || "",
       hoursWorked: parsed.hoursWorked,
     });

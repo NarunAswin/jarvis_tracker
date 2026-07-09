@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createProject, getProjects } from "@/lib/googleSheets";
+import {
+  createProject,
+  createProjectTask,
+  getProjects,
+} from "@/lib/googleSheets";
 import { projectSchema } from "@/lib/schemas";
 
 export async function GET(request: NextRequest) {
@@ -52,8 +56,35 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const parsed = projectSchema.parse(body);
-    const project = await createProject(parsed);
-    return NextResponse.json(project, { status: 201 });
+
+    // Create the project first (without tasks)
+    const project = await createProject({
+      projectName: parsed.projectName,
+      clientName: parsed.clientName,
+      description: parsed.description || "",
+      status: parsed.status,
+    });
+
+    // Create each task under the project
+    const tasks = await Promise.all(
+      parsed.tasks.map((t) =>
+        createProjectTask({
+          projectId: project.id,
+          projectName: project.projectName,
+          taskName: t.taskName,
+          allocatedHours: t.allocatedHours,
+        })
+      )
+    );
+
+    // Sync project totals from newly created tasks
+    const { syncProjectFromTasks } = await import("@/lib/googleSheets");
+    await syncProjectFromTasks(project.id);
+    const updatedProject = await import("@/lib/googleSheets").then((m) =>
+      m.getProjectById(project.id)
+    );
+
+    return NextResponse.json({ project: updatedProject, tasks }, { status: 201 });
   } catch (error) {
     console.error("POST /api/projects error:", error);
     return NextResponse.json(

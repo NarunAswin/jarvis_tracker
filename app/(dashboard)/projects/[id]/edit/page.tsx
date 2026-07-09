@@ -11,22 +11,28 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { ProjectFormData } from "@/lib/schemas";
-import type { Project } from "@/lib/types";
+import type { Project, ProjectTask } from "@/lib/types";
 
 export default function EditProjectPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const [project, setProject] = useState<Project | null>(null);
+  const [tasks, setTasks] = useState<ProjectTask[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    fetch(`/api/projects/${id}`)
-      .then((res) => {
-        if (!res.ok) throw new Error("Project not found");
-        return res.json();
+    Promise.all([
+      fetch(`/api/projects/${id}`),
+      fetch(`/api/projects/${id}/tasks`),
+    ])
+      .then(async ([projRes, tasksRes]) => {
+        if (!projRes.ok) throw new Error("Project not found");
+        const p = await projRes.json();
+        const t = tasksRes.ok ? await tasksRes.json() : [];
+        setProject(p);
+        setTasks(t);
       })
-      .then(setProject)
       .catch((e) => toast.error(e.message))
       .finally(() => setLoading(false));
   }, [id]);
@@ -78,6 +84,7 @@ export default function EditProjectPage() {
             ) : project ? (
               <ProjectForm
                 project={project}
+                existingTasks={tasks}
                 onSubmit={handleSubmit}
                 isLoading={saving}
               />
