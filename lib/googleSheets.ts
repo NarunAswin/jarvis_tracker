@@ -76,12 +76,40 @@ async function getSheetId(sheetName: string): Promise<number> {
   return id;
 }
 
+async function ensureSheetExists(sheetName: string): Promise<void> {
+  const sheets = await getSheets();
+  const response = await sheets.spreadsheets.get({
+    spreadsheetId: getSpreadsheetId(),
+  });
+  const exists = response.data.sheets?.some(
+    (s) => s.properties?.title === sheetName
+  );
+  if (!exists) {
+    await sheets.spreadsheets.batchUpdate({
+      spreadsheetId: getSpreadsheetId(),
+      requestBody: {
+        requests: [
+          {
+            addSheet: {
+              properties: {
+                title: sheetName,
+              },
+            },
+          },
+        ],
+      },
+    });
+    sheetIdCache.clear();
+  }
+}
+
 async function ensureHeaders(
   sheetName: string,
   headers: string[]
 ): Promise<void> {
+  await ensureSheetExists(sheetName);
   const sheets = await getSheets();
-  const range = `${sheetName}!A1:${String.fromCharCode(64 + headers.length)}1`;
+  const range = `'${sheetName}'!A1:${String.fromCharCode(64 + headers.length)}1`;
   const response = await sheets.spreadsheets.values.get({
     spreadsheetId: getSpreadsheetId(),
     range,
@@ -90,7 +118,7 @@ async function ensureHeaders(
   if (!existing || existing.length === 0) {
     await sheets.spreadsheets.values.update({
       spreadsheetId: getSpreadsheetId(),
-      range: `${sheetName}!A1`,
+      range: `'${sheetName}'!A1`,
       valueInputOption: "RAW",
       requestBody: { values: [headers] },
     });
@@ -160,7 +188,7 @@ async function getProjectRows(): Promise<{ rowIndex: number; project: Project }[
   const sheets = await getSheets();
   const response = await sheets.spreadsheets.values.get({
     spreadsheetId: getSpreadsheetId(),
-    range: `${PROJECTS_SHEET}!A2:J`,
+    range: `'${PROJECTS_SHEET}'!A2:J`,
   });
   const rows = response.data.values || [];
   return rows.map((row, index) => ({
@@ -176,7 +204,7 @@ async function getTimeEntryRows(): Promise<
   const sheets = await getSheets();
   const response = await sheets.spreadsheets.values.get({
     spreadsheetId: getSpreadsheetId(),
-    range: `${TIME_ENTRIES_SHEET}!A2:I`,
+    range: `'${TIME_ENTRIES_SHEET}'!A2:I`,
   });
   const rows = response.data.values || [];
   return rows.map((row, index) => ({
@@ -236,7 +264,7 @@ export async function createProject(
   const sheets = await getSheets();
   await sheets.spreadsheets.values.append({
     spreadsheetId: getSpreadsheetId(),
-    range: `${PROJECTS_SHEET}!A:J`,
+    range: `'${PROJECTS_SHEET}'!A:J`,
     valueInputOption: "RAW",
     requestBody: { values: [projectToRow(project)] },
   });
@@ -266,7 +294,7 @@ export async function updateProject(
   const sheets = await getSheets();
   await sheets.spreadsheets.values.update({
     spreadsheetId: getSpreadsheetId(),
-    range: `${PROJECTS_SHEET}!A${found.rowIndex}:J${found.rowIndex}`,
+    range: `'${PROJECTS_SHEET}'!A${found.rowIndex}:J${found.rowIndex}`,
     valueInputOption: "RAW",
     requestBody: { values: [projectToRow(updated)] },
   });
@@ -346,7 +374,7 @@ export async function createTimeEntry(
   const sheets = await getSheets();
   await sheets.spreadsheets.values.append({
     spreadsheetId: getSpreadsheetId(),
-    range: `${TIME_ENTRIES_SHEET}!A:I`,
+    range: `'${TIME_ENTRIES_SHEET}'!A:I`,
     valueInputOption: "RAW",
     requestBody: { values: [timeEntryToRow(entry)] },
   });
@@ -379,7 +407,7 @@ export async function updateTimeEntry(
   const sheets = await getSheets();
   await sheets.spreadsheets.values.update({
     spreadsheetId: getSpreadsheetId(),
-    range: `${TIME_ENTRIES_SHEET}!A${found.rowIndex}:I${found.rowIndex}`,
+    range: `'${TIME_ENTRIES_SHEET}'!A${found.rowIndex}:I${found.rowIndex}`,
     valueInputOption: "RAW",
     requestBody: { values: [timeEntryToRow(updated)] },
   });
@@ -434,7 +462,7 @@ export async function syncProjectHours(
   const sheets = await getSheets();
   await sheets.spreadsheets.values.update({
     spreadsheetId: getSpreadsheetId(),
-    range: `${PROJECTS_SHEET}!A${found.rowIndex}:J${found.rowIndex}`,
+    range: `'${PROJECTS_SHEET}'!A${found.rowIndex}:J${found.rowIndex}`,
     valueInputOption: "RAW",
     requestBody: { values: [projectToRow(updated)] },
   });
